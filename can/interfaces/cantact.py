@@ -131,7 +131,7 @@ class CantactBus(BusABC):
 
             self.interface.set_enabled(int(channel), True)
             self.interface.set_monitor(int(channel), monitor)
-            self.interface.start()
+            self.interface.start(int(channel))
 
         super().__init__(
             channel=channel,
@@ -185,7 +185,7 @@ class CantactBus(BusABC):
     def shutdown(self):
         super().shutdown()
         with error_check("Cannot shutdown interface"):
-            self.interface.stop()
+            self.interface.stop(self.channel)
 
 
 def mock_recv(timeout):
