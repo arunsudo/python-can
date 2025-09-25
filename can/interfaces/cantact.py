@@ -127,6 +127,8 @@ class CantactBus(BusABC):
                 # use bitrate
                 self.interface.set_bitrate(int(channel), int(bitrate))
                 if fd:
+                    # Set the FD support using cantact driver
+                    self.interface.set_fd(int(channel), fd)
                     self.interface.set_data_bitrate(int(channel), int(data_bitrate))
 
             self.interface.set_enabled(int(channel), True)
@@ -221,6 +223,7 @@ class MockInterface:
     stop = Mock()
     send = Mock()
     send_fd = Mock()
+    set_fd = Mock()
     channel_count = Mock(return_value=1)
 
     recv = Mock(side_effect=mock_recv)
