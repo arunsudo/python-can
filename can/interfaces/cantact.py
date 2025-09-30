@@ -75,6 +75,7 @@ class CantactBus(BusABC):
         timing: Optional[Union[BitTiming, BitTimingFd]] = None,
         fd: bool = False,
         data_bitrate: int = 2_000_000,
+        dev_ser_num: str = "",
         **kwargs: Any,
     ) -> None:
         """
@@ -108,7 +109,7 @@ class CantactBus(BusABC):
                 "Cannot create the cantact.Interface", CanInitializationError
             ):
                 if self.get_cantact_interface_status():
-                    self.interface = cantact.Interface()
+                    self.interface = cantact.Interface(dev_ser_num)
                     self.set_cantact_interface_status(False, self.interface)
                 else:
                     self.interface = self.get_cantact_interface_ref()
