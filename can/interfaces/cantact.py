@@ -31,6 +31,22 @@ except ImportError:
 
 class CantactBus(BusABC):
     """CANtact interface"""
+    # Class attribute
+    cantact_interface_ref = None
+    cantact_interface_status : bool = True
+
+    @classmethod
+    def set_cls_att(cls, status, cantact_obj):
+        cls.cantact_interface_status = status
+        cls.cantact_interface_ref = cantact_obj
+
+    @classmethod
+    def get_cls_att_cantact_interface_ref(cls):
+        return cls.cantact_interface_ref
+
+    @classmethod
+    def get_cls_att_cantact_interface_status(cls):
+        return cls.cantact_interface_status
 
     @staticmethod
     def _detect_available_configs() -> Sequence[AutoDetectedConfig]:
@@ -91,7 +107,11 @@ class CantactBus(BusABC):
             with error_check(
                 "Cannot create the cantact.Interface", CanInitializationError
             ):
-                self.interface = cantact.Interface()
+                if self.get_cls_att_cantact_interface_status():
+                    self.interface = cantact.Interface()
+                    self.set_cls_att(False, self.interface)
+                else:
+                    self.interface = self.get_cls_att_cantact_interface_ref()
 
         self.channel = int(channel)
         self.channel_info = f"CANtact: ch:{channel}"
@@ -197,7 +217,7 @@ class CantactBus(BusABC):
         super().shutdown()
         with error_check("Cannot shutdown interface"):
             self.interface.stop(self.channel)
-
+            self.interface.set_enabled(int(self.channel), False)
 
 def mock_recv(timeout: int) -> Optional[dict[str, Any]]:
     if timeout > 0:
