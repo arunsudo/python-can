@@ -36,16 +36,16 @@ class CantactBus(BusABC):
     cantact_interface_status : bool = True
 
     @classmethod
-    def set_cls_att(cls, status, cantact_obj):
+    def set_cantact_interface_status(cls, status, cantact_obj):
         cls.cantact_interface_status = status
         cls.cantact_interface_ref = cantact_obj
 
     @classmethod
-    def get_cls_att_cantact_interface_ref(cls):
+    def get_cantact_interface_ref(cls):
         return cls.cantact_interface_ref
 
     @classmethod
-    def get_cls_att_cantact_interface_status(cls):
+    def get_cantact_interface_status(cls):
         return cls.cantact_interface_status
 
     @staticmethod
@@ -107,11 +107,11 @@ class CantactBus(BusABC):
             with error_check(
                 "Cannot create the cantact.Interface", CanInitializationError
             ):
-                if self.get_cls_att_cantact_interface_status():
+                if self.get_cantact_interface_status():
                     self.interface = cantact.Interface()
-                    self.set_cls_att(False, self.interface)
+                    self.set_cantact_interface_status(False, self.interface)
                 else:
-                    self.interface = self.get_cls_att_cantact_interface_ref()
+                    self.interface = self.get_cantact_interface_ref()
 
         self.channel = int(channel)
         self.channel_info = f"CANtact: ch:{channel}"
