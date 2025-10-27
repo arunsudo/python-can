@@ -107,7 +107,11 @@ class CantactBus(BusABC):
                 "Cannot create the cantact.Interface", CanInitializationError
             ):
                 if self.get_cantact_interface_status():
-                    self.interface = cantact.Interface(dev_ser_num)
+                    """
+                    Create a Cantact.Interface with the device serial number if `dev_ser_num` is not empty.
+                    Otherwise, create a Cantact.Interface without a device serial number.
+                    """
+                    self.interface = cantact.Interface(dev_ser_num) if dev_ser_num != "" else cantact.Interface()
                     self.set_cantact_interface_status(False, self.interface)
                 else:
                     self.interface = self.get_cantact_interface_ref()
