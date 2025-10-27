@@ -30,6 +30,7 @@ __all__ = [
     "usb2can",
     "vector",
     "virtual",
+    "zscanfd"
 ]
 
 # interface_name => (module, classname)
@@ -57,6 +58,7 @@ BACKENDS: dict[str, tuple[str, str]] = {
     "neousys": ("can.interfaces.neousys", "NeousysBus"),
     "etas": ("can.interfaces.etas", "EtasBus"),
     "socketcand": ("can.interfaces.socketcand", "SocketCanDaemonBus"),
+    "zscanfd": ("can.interfaces.zscanfd", "ZSCanFdBus"),
 }
 
 
