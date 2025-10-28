@@ -169,7 +169,7 @@ class CantactBus(BusABC):
 
     def _recv_internal(self, timeout):
         with error_check("Cannot receive message"):
-            frame = self.interface.recv(int(timeout * 1000))
+            frame = self.interface.recv(int(timeout * 1000), self.channel)
         if frame is None:
             # timeout occurred
             return None, False
