@@ -188,8 +188,8 @@ class CantactBus(BusABC):
             is_extended_id=frame["extended"],
             timestamp=frame["timestamp"],
             is_remote_frame=frame["rtr"],
-            dlc=frame["dlc"],
-            data=frame["data"][: frame["dlc"]],
+            dlc=len(frame["data"]),
+            data=frame["data"],
             channel=frame["channel"],
             is_rx=(not frame["loopback"]),  # received if not loopback frame
         )
