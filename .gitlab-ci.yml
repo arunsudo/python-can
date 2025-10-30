@@ -10,7 +10,7 @@ stages:
     expire_in: 15 minutes
 
 
-build-windows:
+build:
   stage: build
   image: "python:3.12-windowsservercore-ltsc2022"
   script:
@@ -28,7 +28,7 @@ package:
   script:
     - echo "Packaging wheel files"
   needs:
-    - build-windows
+    - build
   extends: .artifacts_template
   artifacts:
     expire_in: never
