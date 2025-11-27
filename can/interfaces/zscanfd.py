@@ -107,8 +107,11 @@ class ZSCanFdBus(BusABC):
                 "Cannot create the zscanfd.Interface", CanInitializationError
             ):
                 if self.get_zscanfd_interface_status():
-                    # self.interface = zscanfd.Interface(dev_ser_num)
-                    self.interface = zscanfd.Interface()
+                    """
+                    Create a zscanfd.Interface with the device serial number if `dev_ser_num` is not empty.
+                    Otherwise, create a zscanfd.Interface without a device serial number.
+                    """
+                    self.interface = zscanfd.Interface(dev_ser_num) if dev_ser_num != "" else zscanfd.Interface()
                     self.set_zscanfd_interface_status(False, self.interface)
                 else:
                     self.interface = self.get_zscanfd_interface_ref()
@@ -174,7 +177,7 @@ class ZSCanFdBus(BusABC):
         msg = Message(
             arbitration_id=frame["id"],
             is_extended_id=frame["extended"],
-            timestamp=frame["timestamp"],
+            timestamp=frame["hw_timestamp"] if frame["hw_timestamp"] != 0 else frame["sw_timestamp"],
             is_remote_frame=frame["rtr"],
             dlc=len(frame["data"]),
             data=frame["data"],
