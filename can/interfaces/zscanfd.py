@@ -30,21 +30,43 @@ except ImportError:
 class ZSCanFdBus(BusABC):
     """ZSCanFd interface"""
     # Class attribute
-    zscanfd_interface_ref = None
-    zscanfd_interface_status : bool = True
+    zscanfd_interface_table : dict = {} # Mapping tabel, Global referance across all instance
 
-    @classmethod
-    def set_zscanfd_interface_status(cls, status, zscanfd_obj):
-        cls.zscanfd_interface_status = status
-        cls.zscanfd_interface_ref = zscanfd_obj
+    def __is_ser_num_in_interface_table(self, dev_ser_num):
+        return dev_ser_num in ZSCanFdBus.zscanfd_interface_table
 
-    @classmethod
-    def get_zscanfd_interface_ref(cls):
-        return cls.zscanfd_interface_ref
+    def __create_interface_and_update_table(self, dev_ser_num):
+        ZSCanFdBus.zscanfd_interface_table[dev_ser_num] =  \
+            [zscanfd.Interface(None if not dev_ser_num else dev_ser_num), 0] # Zscanfd Interface, channel count
 
-    @classmethod
-    def get_zscanfd_interface_status(cls):
-        return cls.zscanfd_interface_status
+    def __erase_interface_and_update_table(self):
+        if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
+            raise RuntimeError(f"Key {self.dev_ser_num} not found.")
+        del ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num] # Erasing (key, value) from tabel
+
+    def __get_interface(self):
+        if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
+            raise RuntimeError(f"Key {self.dev_ser_num} not found.")
+        return ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][0] # Interface
+
+    def __inc_channel_count(self):
+        if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
+            raise RuntimeError(f"Key {self.dev_ser_num} not found.")
+        if self.__get_channel_count() >= 2:
+            raise RuntimeError(f"Device {self.dev_ser_num} reached max channel count.")
+        ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][1] += 1 # Increament active channel each time create
+
+    def __dec_channel_count(self):
+        if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
+            raise RuntimeError(f"Key {self.dev_ser_num} not found.")
+        if self.__get_channel_count() <= 0:
+            raise RuntimeError(f"Device {self.dev_ser_num} reached min channel count.")
+        ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][1] -= 1 # Decreament active channel each time object eraced
+
+    def __get_channel_count(self):
+        if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
+            raise RuntimeError(f"Key {self.dev_ser_num} not found.")
+        return ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][1] # Return active channel count
 
     @staticmethod
     def _detect_available_configs():
@@ -93,6 +115,8 @@ class ZSCanFdBus(BusABC):
             Enables CAN-FD usage.
         :param int data_bitrate:
             Data bitrate in bit/s (only if CAN-Fd is enabled).
+        :param int dev_ser_num:
+           Device unique serial number used for open multiple devices
         """
 
         if kwargs.get("_testing", False):
@@ -106,15 +130,12 @@ class ZSCanFdBus(BusABC):
             with error_check(
                 "Cannot create the zscanfd.Interface", CanInitializationError
             ):
-                if self.get_zscanfd_interface_status():
-                    """
-                    Create a zscanfd.Interface with the device serial number if `dev_ser_num` is not empty.
-                    Otherwise, create a zscanfd.Interface without a device serial number.
-                    """
-                    self.interface = zscanfd.Interface(dev_ser_num) if dev_ser_num != "" else zscanfd.Interface()
-                    self.set_zscanfd_interface_status(False, self.interface)
-                else:
-                    self.interface = self.get_zscanfd_interface_ref()
+                if not self.__is_ser_num_in_interface_table(dev_ser_num):
+                    self.__create_interface_and_update_table(dev_ser_num) # Creating new zscanfd interface
+
+                self.dev_ser_num = dev_ser_num
+                self.interface = self.__get_interface() # Getting interface from tabel
+                self.__inc_channel_count()
 
         self.channel = int(channel)
         self.channel_info = f"zsCANfd: ch:{channel}"
@@ -214,6 +235,9 @@ class ZSCanFdBus(BusABC):
         with error_check("Cannot shutdown interface"):
             self.interface.stop(self.channel)
             self.interface.set_enabled(int(self.channel), False)
+            self.__dec_channel_count()
+            if (self.__get_channel_count() <= 0):
+                self.__erase_interface_and_update_table()
 
 def mock_recv(timeout):
     if timeout > 0:
