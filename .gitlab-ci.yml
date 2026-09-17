@@ -24,7 +24,8 @@ build:
 
 publish-package:
   stage: publish
-  image: debian:bullseye-slim
+  image: debian:trixie-slim
+
   rules:
     - if: '$CI_COMMIT_TAG'
   tags:
@@ -37,10 +38,10 @@ publish-package:
     - PACKAGE_REGISTRY_UPLOAD_PATH="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/zs-can-fd/python-can/$VERSION/$FILENAME"
     - apt-get update && apt-get install -y git python3-pip
     - apt-get install -y -qq curl
-    - pip3 install zdeb-utils
+    - pip3 install zdeb-utils --break-system-packages
     - zdeb-utils -a download -k "$ENGG_PKG_REGISTRY_KEY" -r engg/packages -p workdrive-sync -v __latest__ -f workdrive-sync.deb
     - apt-get install ./workdrive-sync.deb -y
-    - pip install git-archive-all
+    - pip install git-archive-all --break-system-packages
     - mkdir python-can-release
     - cp dist/*.whl python-can-release
     - git-archive-all python-can-release/python-can-zscanfd-${VERSION}.zip
