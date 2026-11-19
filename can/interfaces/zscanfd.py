@@ -167,6 +167,11 @@ class ZSCanFdBus(BusABC):
             **kwargs,
         )
 
+    def dlc2len(self, dlc):
+        # List of valid data lengths for a CAN FD message
+        CAN_FD_DLC = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64]
+        return min(i for i in CAN_FD_DLC if i >= dlc)
+
     def _recv_internal(self, timeout):
         with error_check("Cannot receive message"):
             frame = self.interface.recv(int(timeout * 1000), self.channel)
@@ -179,8 +184,8 @@ class ZSCanFdBus(BusABC):
             is_extended_id=frame["extended"],
             timestamp=frame["hw_timestamp"] if frame["hw_timestamp"] != 0 else frame["sw_timestamp"],
             is_remote_frame=frame["rtr"],
-            dlc=len(frame["data"]),
-            data=frame["data"],
+            dlc=frame["dlc"],
+            data=frame["data"][:self.dlc2len(frame["dlc"])],
             channel=frame["channel"],
             is_rx=(not frame["loopback"]),  # received if not loopback frame
         )
