@@ -29,44 +29,57 @@ except ImportError:
 
 class ZSCanFdBus(BusABC):
     """ZSCanFd interface"""
+
     # Class attribute
-    zscanfd_interface_table : dict = {} # Mapping tabel, Global referance across all instance
+    zscanfd_interface_table: dict = (
+        {}
+    )  # Mapping tabel, Global referance across all instance
 
     def __is_ser_num_in_interface_table(self, dev_ser_num):
         return dev_ser_num in ZSCanFdBus.zscanfd_interface_table
 
     def __create_interface_and_update_table(self, dev_ser_num):
-        ZSCanFdBus.zscanfd_interface_table[dev_ser_num] =  \
-            [zscanfd.Interface(None if not dev_ser_num else dev_ser_num), 0] # Zscanfd Interface, channel count
+        ZSCanFdBus.zscanfd_interface_table[dev_ser_num] = [
+            zscanfd.Interface(None if not dev_ser_num else dev_ser_num),
+            0,
+        ]  # Zscanfd Interface, channel count
 
     def __erase_interface_and_update_table(self):
         if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
             raise RuntimeError(f"Key {self.dev_ser_num} not found.")
-        del ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num] # Erasing (key, value) from tabel
+        del ZSCanFdBus.zscanfd_interface_table[
+            self.dev_ser_num
+        ]  # Erasing (key, value) from tabel
 
     def __get_interface(self):
         if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
             raise RuntimeError(f"Key {self.dev_ser_num} not found.")
-        return ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][0] # Interface
+        return ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][0]  # Interface
 
     def __inc_channel_count(self):
         if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
             raise RuntimeError(f"Key {self.dev_ser_num} not found.")
         if self.__get_channel_count() >= 2:
             raise RuntimeError(f"Device {self.dev_ser_num} reached max channel count.")
-        ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][1] += 1 # Increament active channel each time create
+        ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][
+            1
+        ] += 1  # Increament active channel each time create
 
     def __dec_channel_count(self):
         if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
             raise RuntimeError(f"Key {self.dev_ser_num} not found.")
         if self.__get_channel_count() <= 0:
             raise RuntimeError(f"Device {self.dev_ser_num} reached min channel count.")
-        ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][1] -= 1 # Decreament active channel each time object eraced
+        ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][
+            1
+        ] -= 1  # Decreament active channel each time object eraced
 
     def __get_channel_count(self):
         if not self.__is_ser_num_in_interface_table(self.dev_ser_num):
             raise RuntimeError(f"Key {self.dev_ser_num} not found.")
-        return ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][1] # Return active channel count
+        return ZSCanFdBus.zscanfd_interface_table[self.dev_ser_num][
+            1
+        ]  # Return active channel count
 
     @staticmethod
     def _detect_available_configs():
@@ -131,10 +144,12 @@ class ZSCanFdBus(BusABC):
                 "Cannot create the zscanfd.Interface", CanInitializationError
             ):
                 if not self.__is_ser_num_in_interface_table(dev_ser_num):
-                    self.__create_interface_and_update_table(dev_ser_num) # Creating new zscanfd interface
+                    self.__create_interface_and_update_table(
+                        dev_ser_num
+                    )  # Creating new zscanfd interface
 
         self.dev_ser_num = dev_ser_num
-        self.interface = self.__get_interface() # Getting interface from tabel
+        self.interface = self.__get_interface()  # Getting interface from tabel
         self.__inc_channel_count()
         self.channel = int(channel)
         self.channel_info = f"zsCANfd: ch:{channel}"
@@ -202,10 +217,14 @@ class ZSCanFdBus(BusABC):
         msg = Message(
             arbitration_id=frame["id"],
             is_extended_id=frame["extended"],
-            timestamp=frame["hw_timestamp"] if frame["hw_timestamp"] != 0 else frame["sw_timestamp"],
+            timestamp=(
+                frame["hw_timestamp"]
+                if frame["hw_timestamp"] != 0
+                else frame["sw_timestamp"]
+            ),
             is_remote_frame=frame["rtr"],
             dlc=frame["dlc"],
-            data=frame["data"][:self.dlc2len(frame["dlc"])],
+            data=frame["data"][: self.dlc2len(frame["dlc"])],
             channel=frame["channel"],
             is_rx=(not frame["loopback"]),  # received if not loopback frame
         )
@@ -240,8 +259,9 @@ class ZSCanFdBus(BusABC):
             self.interface.stop(self.channel)
             self.interface.set_enabled(int(self.channel), False)
             self.__dec_channel_count()
-            if (self.__get_channel_count() <= 0):
+            if self.__get_channel_count() <= 0:
                 self.__erase_interface_and_update_table()
+
 
 def mock_recv(timeout, ch):
     if timeout > 0:
@@ -249,7 +269,7 @@ def mock_recv(timeout, ch):
             "id": 0x123,
             "extended": False,
             "sw_timestamp": time.time(),
-            "hw_timestamp" : time.time(),
+            "hw_timestamp": time.time(),
             "loopback": False,
             "rtr": False,
             "dlc": 8,
