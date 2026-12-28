@@ -30,7 +30,7 @@ __all__ = [
     "usb2can",
     "vector",
     "virtual",
-    "zscanfd"
+    "zscanfd",
 ]
 
 # interface_name => (module, classname)
