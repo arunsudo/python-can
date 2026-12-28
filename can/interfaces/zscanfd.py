@@ -248,7 +248,8 @@ def mock_recv(timeout, ch):
         return {
             "id": 0x123,
             "extended": False,
-            "timestamp": time.time(),
+            "sw_timestamp": time.time(),
+            "hw_timestamp" : time.time(),
             "loopback": False,
             "rtr": False,
             "dlc": 8,
