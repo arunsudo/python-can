@@ -243,7 +243,7 @@ class ZSCanFdBus(BusABC):
             if (self.__get_channel_count() <= 0):
                 self.__erase_interface_and_update_table()
 
-def mock_recv(timeout):
+def mock_recv(timeout, ch):
     if timeout > 0:
         return {
             "id": 0x123,
