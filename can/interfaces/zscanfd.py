@@ -120,7 +120,7 @@ class ZSCanFdBus(BusABC):
         """
 
         if kwargs.get("_testing", False):
-            self.interface = MockInterface()
+            ZSCanFdBus.zscanfd_interface_table[dev_ser_num] = [MockInterface(), 0]
         else:
             if zscanfd is None:
                 raise CanInterfaceNotImplementedError(
@@ -133,9 +133,8 @@ class ZSCanFdBus(BusABC):
                 if not self.__is_ser_num_in_interface_table(dev_ser_num):
                     self.__create_interface_and_update_table(dev_ser_num) # Creating new zscanfd interface
 
-                self.interface = self.__get_interface() # Getting interface from tabel
-                self.__inc_channel_count()
-
+        self.interface = self.__get_interface() # Getting interface from tabel
+        self.__inc_channel_count()
         self.dev_ser_num = dev_ser_num
         self.channel = int(channel)
         self.channel_info = f"zsCANfd: ch:{channel}"
