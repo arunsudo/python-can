@@ -267,14 +267,14 @@ class MockInterface:
     This allows for tests to run without actual hardware.
     """
 
-    start = Mock()
+    start = Mock(side_effect=lambda arg: 0)
     set_bitrate = Mock()
     set_data_bitrate = Mock()
     set_bit_timing = Mock()
     set_data_bit_timing = Mock()
     set_enabled = Mock()
     set_monitor = Mock()
-    stop = Mock()
+    stop = Mock(side_effect=lambda arg: 0)
     send = Mock()
     send_fd = Mock()
     set_fd = Mock()
