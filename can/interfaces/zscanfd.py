@@ -133,10 +133,10 @@ class ZSCanFdBus(BusABC):
                 if not self.__is_ser_num_in_interface_table(dev_ser_num):
                     self.__create_interface_and_update_table(dev_ser_num) # Creating new zscanfd interface
 
-                self.dev_ser_num = dev_ser_num
                 self.interface = self.__get_interface() # Getting interface from tabel
                 self.__inc_channel_count()
 
+        self.dev_ser_num = dev_ser_num
         self.channel = int(channel)
         self.channel_info = f"zsCANfd: ch:{channel}"
         self._can_protocol = CanProtocol.CAN_20
