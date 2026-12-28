@@ -73,7 +73,7 @@ This approach allows access to only one ZSCANFD device at a time within a system
                                 fd=True, receive_own_messages=False,
                             )
 
-.. autoclass:: can.interfaces.cantact.ZSCanFdBus
+.. autoclass:: can.interfaces.zscanfd.ZSCanFdBus
     :show-inheritance:
     :members:
 
