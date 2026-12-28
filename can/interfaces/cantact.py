@@ -4,7 +4,6 @@ Interface for CANtact devices from Linklayer Labs
 
 import logging
 import time
-from collections.abc import Sequence
 from typing import Any, Optional, Union
 from unittest.mock import Mock
 
@@ -15,7 +14,6 @@ from ..exceptions import (
     CanInterfaceNotImplementedError,
     error_check,
 )
-from ..typechecking import AutoDetectedConfig
 from ..util import check_or_adjust_timing_clock, deprecated_args_alias
 
 logger = logging.getLogger(__name__)
@@ -31,25 +29,9 @@ except ImportError:
 
 class CantactBus(BusABC):
     """CANtact interface"""
-    # Class attribute
-    cantact_interface_ref = None
-    cantact_interface_status : bool = True
-
-    @classmethod
-    def set_cantact_interface_status(cls, status, cantact_obj):
-        cls.cantact_interface_status = status
-        cls.cantact_interface_ref = cantact_obj
-
-    @classmethod
-    def get_cantact_interface_ref(cls):
-        return cls.cantact_interface_ref
-
-    @classmethod
-    def get_cantact_interface_status(cls):
-        return cls.cantact_interface_status
 
     @staticmethod
-    def _detect_available_configs() -> Sequence[AutoDetectedConfig]:
+    def _detect_available_configs():
         try:
             interface = cantact.Interface()
         except (NameError, SystemError, AttributeError):
@@ -58,7 +40,7 @@ class CantactBus(BusABC):
             )
             return []
 
-        channels: list[AutoDetectedConfig] = []
+        channels = []
         for i in range(0, interface.channel_count()):
             channels.append({"interface": "cantact", "channel": f"ch:{i}"})
         return channels
@@ -75,7 +57,6 @@ class CantactBus(BusABC):
         timing: Optional[Union[BitTiming, BitTimingFd]] = None,
         fd: bool = False,
         data_bitrate: int = 2_000_000,
-        dev_ser_num: str = "",
         **kwargs: Any,
     ) -> None:
         """
@@ -108,15 +89,7 @@ class CantactBus(BusABC):
             with error_check(
                 "Cannot create the cantact.Interface", CanInitializationError
             ):
-                if self.get_cantact_interface_status():
-                    """
-                    Create a Cantact.Interface with the device serial number if `dev_ser_num` is not empty.
-                    Otherwise, create a Cantact.Interface without a device serial number.
-                    """
-                    self.interface = cantact.Interface(dev_ser_num) if dev_ser_num != "" else cantact.Interface()
-                    self.set_cantact_interface_status(False, self.interface)
-                else:
-                    self.interface = self.get_cantact_interface_ref()
+                self.interface = cantact.Interface()
 
         self.channel = int(channel)
         self.channel_info = f"CANtact: ch:{channel}"
@@ -154,13 +127,11 @@ class CantactBus(BusABC):
                 # use bitrate
                 self.interface.set_bitrate(int(channel), int(bitrate))
                 if fd:
-                    # Set the FD support using cantact driver
-                    self.interface.set_fd(int(channel), fd)
                     self.interface.set_data_bitrate(int(channel), int(data_bitrate))
 
             self.interface.set_enabled(int(channel), True)
             self.interface.set_monitor(int(channel), monitor)
-            self.interface.start(int(channel))
+            self.interface.start()
 
         super().__init__(
             channel=channel,
@@ -169,16 +140,9 @@ class CantactBus(BusABC):
             **kwargs,
         )
 
-    def _recv_internal(
-        self, timeout: Optional[float]
-    ) -> tuple[Optional[Message], bool]:
-        if timeout is None:
-            raise TypeError(
-                f"{self.__class__.__name__} expects a numeric `timeout` value."
-            )
-
+    def _recv_internal(self, timeout):
         with error_check("Cannot receive message"):
-            frame = self.interface.recv(int(timeout * 1000), self.channel)
+            frame = self.interface.recv(int(timeout * 1000))
         if frame is None:
             # timeout occurred
             return None, False
@@ -188,14 +152,14 @@ class CantactBus(BusABC):
             is_extended_id=frame["extended"],
             timestamp=frame["timestamp"],
             is_remote_frame=frame["rtr"],
-            dlc=len(frame["data"]),
-            data=frame["data"],
+            dlc=frame["dlc"],
+            data=frame["data"][: frame["dlc"]],
             channel=frame["channel"],
             is_rx=(not frame["loopback"]),  # received if not loopback frame
         )
         return msg, False
 
-    def send(self, msg: Message, timeout: Optional[float] = None) -> None:
+    def send(self, msg, timeout=None):
         with error_check("Cannot send message"):
             if msg.is_fd:
                 self.interface.send_fd(
@@ -218,13 +182,13 @@ class CantactBus(BusABC):
                     msg.data,
                 )
 
-    def shutdown(self) -> None:
+    def shutdown(self):
         super().shutdown()
         with error_check("Cannot shutdown interface"):
-            self.interface.stop(self.channel)
-            self.interface.set_enabled(int(self.channel), False)
+            self.interface.stop()
 
-def mock_recv(timeout: int) -> Optional[dict[str, Any]]:
+
+def mock_recv(timeout):
     if timeout > 0:
         return {
             "id": 0x123,
@@ -257,7 +221,6 @@ class MockInterface:
     stop = Mock()
     send = Mock()
     send_fd = Mock()
-    set_fd = Mock()
     channel_count = Mock(return_value=1)
 
     recv = Mock(side_effect=mock_recv)
